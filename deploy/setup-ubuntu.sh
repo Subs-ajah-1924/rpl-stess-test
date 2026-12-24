@@ -50,7 +50,7 @@ Langkah manual berikutnya:
 1. Copy .env:        cp ${APP_DIR}/.env.example ${APP_DIR}/.env
    Set ownership:   chown siakad:siakad ${APP_DIR}/.env
    Lindungi secrets: chmod 600 ${APP_DIR}/.env
-2. Edit ${APP_DIR}/.env (DATABASE_URL, JWT_SECRET, DOMAIN); buat secret dengan: openssl rand -hex 32
+2. Edit ${APP_DIR}/.env (DATABASE_URL, JWT_SECRET); buat secret dengan: openssl rand -hex 32
 3. Buat database/user PostgreSQL:
    sudo -u postgres psql -c "CREATE USER siakad WITH PASSWORD 'GANTI_PASSWORD';"
    sudo -u postgres psql -c "CREATE DATABASE siakad OWNER siakad;"
@@ -63,6 +63,7 @@ Langkah manual berikutnya:
 6. Pasang service:   deploy/siakad-api.service -> /etc/systemd/system/siakad-api.service
    sudo systemctl daemon-reload && sudo systemctl enable --now siakad-api
 7. Pasang Caddy:     deploy/Caddyfile -> /etc/caddy/Caddyfile
+   Periksa host domain di deploy/Caddyfile.
    sudo systemctl reload caddy
 8. Cek:              curl http://127.0.0.1:8000/health
 EOF

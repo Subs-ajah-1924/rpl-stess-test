@@ -225,7 +225,7 @@ curl http://127.0.0.1:8000/health
 
 ### 6. Pasang Caddy
 
-Edit `deploy/Caddyfile`: ganti `siakad.example.com` dengan domain/subdomain yang mengarah ke IP VM. Caddy melayani `/benchmark` sebagai static `benchmark.html`; API tetap diproxy ke Uvicorn.
+`deploy/Caddyfile` sudah memakai `test-rpl-pateguh.indonesiacentral.cloudapp.azure.com`. Jika DNS label berubah, perbarui hostname di file itu. Caddy melayani `/benchmark` sebagai static `benchmark.html`; API tetap diproxy ke Uvicorn.
 
 ```bash
 sudo cp deploy/Caddyfile /etc/caddy/Caddyfile

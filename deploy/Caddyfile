@@ -1,4 +1,4 @@
-{$DOMAIN:siakad.example.com} {
+test-rpl-pateguh.indonesiacentral.cloudapp.azure.com {
     encode zstd gzip
 
     root * /opt/testing-rpl/frontend/siakad-krs
