@@ -142,14 +142,15 @@ Catatan: backend memakai PostgreSQL. `ambil_kelas` mengunci baris kelas (`SELECT
 
 ## Deploy ke VM Ubuntu 1 GB / 2 vCPU
 
-Asumsi project berada di `/opt/testing-rpl`.
+Asumsi project berada di `/opt/testing-rpl`. Deploy dari Git agar virtualenv Windows/Fedora lokal tidak ikut tersalin; script Ubuntu membuat `.venv` native untuk server.
 
 ```bash
-sudo mkdir -p /opt/testing-rpl
-sudo cp -a . /opt/testing-rpl/
+sudo git clone https://github.com/Subs-ajah-1924/rpl-stess-test.git /opt/testing-rpl
 cd /opt/testing-rpl
 sudo bash deploy/setup-ubuntu.sh
 ```
+
+Jangan salin folder `.venv` dari Windows/Linux desktop ke Ubuntu. Virtualenv berisi executable dan path khusus OS; deploy script membuat ulang virtualenv di VM.
 
 Script tersebut:
 - install Python, PostgreSQL, Caddy;
@@ -163,15 +164,20 @@ Script tersebut:
 ```bash
 sudo cp .env.example .env
 sudo nano .env
+sudo chown siakad:siakad .env
+sudo chmod 600 .env
 ```
 
 Isi minimal:
 ```env
 ENVIRONMENT=production
 DATABASE_URL=postgresql+psycopg://siakad:PASSWORD_DB@127.0.0.1:5432/siakad
-JWT_SECRET=RANDOM_SECRET_PANJANG
+JWT_SECRET=HASIL_OPENSSL_RAND_HEX_32
 ALLOWED_ORIGINS=https://domainkamu.com
+BENCHMARK_ENABLED=false
 ```
+
+Buat secret dengan `openssl rand -hex 32`. Ganti password DB contoh. Jangan commit `.env` atau biarkan akun demo aktif untuk layanan publik.
 
 ### 2. Buat database dan user
 
@@ -195,9 +201,11 @@ Sesuaikan `16` dengan versi PostgreSQL yang terpasang.
 
 ```bash
 cd /opt/testing-rpl/backend
-sudo -u siakad env $(grep -v '^#' /opt/testing-rpl/.env | xargs) /opt/testing-rpl/.venv/bin/alembic upgrade head
-sudo -u siakad env $(grep -v '^#' /opt/testing-rpl/.env | xargs) /opt/testing-rpl/.venv/bin/python seed.py
+sudo -u siakad /opt/testing-rpl/.venv/bin/alembic upgrade head
+sudo -u siakad /opt/testing-rpl/.venv/bin/python seed.py
 ```
+
+Alembic dan seed membaca `/opt/testing-rpl/.env` langsung. Hindari `env $(... | xargs)`: nilai seperti `APP_NAME` mengandung spasi.
 
 Seed membuat 5 akun demo (`admin/admin123`, `dosen/dosen123`, tiga mahasiswa dengan password `mahasiswa123`: `2310512001`, `2310512014`, `2310512027`) dan 10 kelas semester 6 (`IF601-A` s.d. `UM601-A`).
 
@@ -217,7 +225,7 @@ curl http://127.0.0.1:8000/health
 
 ### 6. Pasang Caddy
 
-Edit `deploy/Caddyfile`: ganti `siakad.example.com` dengan domain/subdomain yang mengarah ke IP VM.
+Edit `deploy/Caddyfile`: ganti `siakad.example.com` dengan domain/subdomain yang mengarah ke IP VM. Caddy melayani `/benchmark` sebagai static `benchmark.html`; API tetap diproxy ke Uvicorn.
 
 ```bash
 sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
@@ -226,6 +234,16 @@ sudo systemctl reload caddy
 ```
 
 Pastikan DNS domain mengarah ke IP VM dan firewall membuka port 80/443/22.
+
+Verifikasi setelah service aktif:
+
+```bash
+curl -f https://domainkamu.com/health
+curl -fI https://domainkamu.com/
+curl -fI https://domainkamu.com/benchmark
+```
+
+Benchmark harus tetap mati di VM publik (`BENCHMARK_ENABLED=false`). Halaman static boleh dibuka, tetapi endpoint benchmark harus membalas 404 sampai diaktifkan sengaja pada environment terisolasi.
 
 ### 7. Firewall dan swap
 

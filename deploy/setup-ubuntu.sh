@@ -48,15 +48,21 @@ cat <<EOF
 
 Langkah manual berikutnya:
 1. Copy .env:        cp ${APP_DIR}/.env.example ${APP_DIR}/.env
-2. Edit ${APP_DIR}/.env (DATABASE_URL, JWT_SECRET, DOMAIN).
+   Set ownership:   chown siakad:siakad ${APP_DIR}/.env
+   Lindungi secrets: chmod 600 ${APP_DIR}/.env
+2. Edit ${APP_DIR}/.env (DATABASE_URL, JWT_SECRET, DOMAIN); buat secret dengan: openssl rand -hex 32
 3. Buat database/user PostgreSQL:
    sudo -u postgres psql -c "CREATE USER siakad WITH PASSWORD 'GANTI_PASSWORD';"
    sudo -u postgres psql -c "CREATE DATABASE siakad OWNER siakad;"
 4. Terapkan tuning:  deploy/postgresql-tuning.conf ke postgresql.conf lalu:
    sudo systemctl restart postgresql
-5. Pasang service:   deploy/siakad-api.service -> /etc/systemd/system/siakad-api.service
+5. Migration + seed (tanpa env/xargs):
+   cd ${APP_DIR}/backend
+   sudo -u siakad ${APP_DIR}/.venv/bin/alembic upgrade head
+   sudo -u siakad ${APP_DIR}/.venv/bin/python seed.py
+6. Pasang service:   deploy/siakad-api.service -> /etc/systemd/system/siakad-api.service
    sudo systemctl daemon-reload && sudo systemctl enable --now siakad-api
-6. Pasang Caddy:     deploy/Caddyfile -> /etc/caddy/Caddyfile
+7. Pasang Caddy:     deploy/Caddyfile -> /etc/caddy/Caddyfile
    sudo systemctl reload caddy
-7. Cek:              curl http://127.0.0.1:8000/health
+8. Cek:              curl http://127.0.0.1:8000/health
 EOF

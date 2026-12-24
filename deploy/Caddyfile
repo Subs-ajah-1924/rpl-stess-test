@@ -2,6 +2,10 @@
     encode zstd gzip
 
     root * /opt/testing-rpl/frontend/siakad-krs
+
+    @benchmark path /benchmark
+    rewrite @benchmark /benchmark.html
+
     file_server
 
     handle /api/* {
