@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Benchmark Modularitas — SIAKAD</title>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .bench { max-width: 980px; margin: 48px auto; padding: 0 20px; }
+    .bench-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 22px 0; }
+    .bench-controls label { display: grid; gap: 6px; }
+    .bench-controls input { min-width: 120px; padding: 10px; }
+    .bench-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .bench-card { border: 1px solid #d9dfeb; border-radius: 12px; padding: 18px; }
+    .bench-card h2 { margin-top: 0; }
+    .bench-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .bench-metrics dt { color: #68748b; font-size: .9rem; }
+    .bench-metrics dd { margin: 4px 0 0; font-size: 1.25rem; font-weight: 700; }
+    #benchmark-results { min-height: 24px; margin: 16px 0; }
+    .bench-context { color: #68748b; font-size: .9rem; }
+    @media (max-width: 650px) { .bench-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="bench">
+    <a href="/">← Kembali ke SIAKAD</a>
+    <h1>Perbandingan struktur backend</h1>
+    <p>Dua endpoint menjalankan workload PostgreSQL read-only yang sama. Perbandingan browser ini eksploratif; gunakan k6 dari mesin eksternal untuk RPS, p95, dan error rate.</p>
+    <div class="bench-controls">
+      <label>Iterasi per request
+        <input id="iterations" type="number" min="1" max="1000" value="100">
+      </label>
+      <label>Jumlah pasangan
+        <input id="pairs" type="number" min="1" max="20" value="5">
+      </label>
+      <button id="run-benchmark" class="btn primary" type="button">Jalankan perbandingan</button>
+    </div>
+    <p id="benchmark-results" role="status" aria-live="polite">Pilih jumlah iterasi, lalu jalankan.</p>
+    <section class="bench-grid" aria-label="Hasil benchmark">
+      <article class="bench-card">
+        <h2>Monolitik</h2>
+        <dl class="bench-metrics"><div><dt>Median latency browser</dt><dd id="mono-median">—</dd></div><div><dt>Berhasil / error</dt><dd id="mono-count">—</dd></div></dl>
+      </article>
+      <article class="bench-card">
+        <h2>Modular (Parnas)</h2>
+        <dl class="bench-metrics"><div><dt>Median latency browser</dt><dd id="modular-median">—</dd></div><div><dt>Berhasil / error</dt><dd id="modular-count">—</dd></div></dl>
+      </article>
+    </section>
+    <p class="bench-context">Browser mengukur request berurutan dalam pasangan dengan urutan bergantian. Ini bukan uji beban dan bukan bukti modularitas selalu lebih cepat.</p>
+  </main>
+  <script src="/js/benchmark.js"></script>
+</body>
+</html>
