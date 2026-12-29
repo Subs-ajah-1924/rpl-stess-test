@@ -43,10 +43,11 @@ testing-rpl/
 │   ├── postgresql-tuning.conf
 │   └── setup-ubuntu.sh
 ├── scripts/
-│   ├── load_test.js         # k6 KRS lama; perlu token sebelum dipakai
-│   ├── benchmark_compare.js # k6 perbandingan monolitik/modular
-│   └── stress_test.py       # stress test Python
-├── docs/                    # diagram, arsitektur, laporan yang ada
+│   ├── load_test_readonly.js # k6 bertahap: homepage, katalog, health
+│   └── ...                  # script pengujian lain bila ditambahkan
+├── docs/
+│   ├── load-test-runbook.md # runbook k6 dan monitoring VM via SSH
+│   └── ...                  # diagram, arsitektur, laporan
 ├── .env.example
 └── README.md
 ```
@@ -274,33 +275,11 @@ Endpoint menerima `{"iterations": N}` dengan batas `1..1000`:
 
 Kedua endpoint membaca dataset yang sama dan melakukan algoritme yang sama; result count/checksum harus sama. Mereka tidak mengubah tabel KRS/kelas. Selisih hasil ukur hanya menggambarkan overhead dua struktur implementasi pada workload ini—bukan klaim modularitas umumnya mempercepat aplikasi. Cold start, cache, koneksi, dan noise OS bisa memengaruhi hasil; jalankan beberapa kali.
 
-### k6 dari host eksternal
+## Uji beban deployment publik
 
-Pastikan API benchmark aktif dan bisa dijangkau dari laptop/mesin load generator. Mulai kecil, lalu tingkatkan rate setelah resource VM terpantau:
+Runbook [`docs/load-test-runbook.md`](docs/load-test-runbook.md) memuat perintah Fish dari Fedora untuk GET-only 100/250/500 HTTP RPS dan simulasi 1.000 VU, plus monitoring VM via SSH. Jalankan tiap tahap terpisah dan lanjut hanya setelah memeriksa JSON serta kondisi VM. Semua workload dapat membuat VM publik tidak tersedia.
 
-```bash
-mkdir -p reports
-BASE_URL=https://siakad.domainkamu.com \
-ENVIRONMENT=vm-1gb-2cpu \
-COMMIT=working-tree \
-WORKERS=1 \
-DB_CONFIG='PostgreSQL local, shared_buffers=128MB, max_connections=20' \
-BENCH_ITERATIONS=100 \
-DURATION=10s RATE=5 VUS=5 \
-k6 run --summary-export=reports/benchmark-summary-k6.json \
-  scripts/benchmark_compare.js
-```
-
-k6 menjalankan rate yang sama **per endpoint** (`RATE=5` berarti target kedatangan kedua scenario sekitar 10 request/detik total). Metrik `http_req_duration` ditag `variant`; summary juga berisi `monolithic_error_rate`, `modular_error_rate`, count, dan metadata environment. Output lengkap tersimpan di `benchmark-summary.json` karena `handleSummary`; k6 juga menulis summary ke stdout. Simpan kedua file dengan catatan CPU/RAM dan tanggal. Jangan menganggap threshold pass sebagai klaim hasil produksi.
-
-Variabel: `BASE_URL`, `BENCH_ITERATIONS`, `DURATION`, `RATE`, `VUS`, `MAX_VUS`, `ENVIRONMENT`, `COMMIT`, `WORKERS`, `DB_CONFIG`. `BENCHMARK_TOKEN` opsional untuk deployment yang menambah lapisan auth di proxy.
-
-## Stress test
-
-- Jalankan k6 dari laptop/CI, bukan dari VM.
-- Script saat ini: `scripts/load_test.js`; **belum memakai login JWT** — perlu disesuaikan sebelum benchmark karena endpoint KRS kini terproteksi.
-- Rencana target: 500 RPS, latency p95 ≤ 2 detik, skenario race condition kuota kelas.
-- Simpan output JSON k6 sebagai bukti laporan M5.
+Tes GET-only tidak menulis KRS. Tes race condition KRS memakai akun mahasiswa dan kelas disposable berkapasitas 1; ikuti provisioning, verifikasi, dan cleanup runbook. Jangan pakai akun seed atau kelas aktif. Deployment saat ini hanya satu Uvicorn instance; jangan klaim variasi 1/2/4 instance. Endpoint benchmark POST tetap disabled di VM publik.
 
 ## Catatan penting
 
